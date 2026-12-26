@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EI_4 – Analiza performansi vetroelektrane</title>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; color: #222; }
+  header {
+    background: linear-gradient(135deg, #1F4E79, #2E74B5);
+    color: white;
+    padding: 24px 40px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  header h1 { font-size: 1.6em; font-weight: 700; }
+  header p  { font-size: 0.95em; opacity: 0.85; margin-top: 4px; }
+  .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .card h2 { font-size: 1.1em; color: #1F4E79; margin-bottom: 16px; border-bottom: 2px solid #DCE6F1; padding-bottom: 8px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 24px; }
+  .filter-group h3 { font-size: 0.85em; color: #555; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .checkbox-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .checkbox-grid label {
+    display: flex; align-items: center; gap: 6px;
+    background: #f0f4f8; border: 1px solid #ddd;
+    border-radius: 6px; padding: 6px 12px;
+    cursor: pointer; font-size: 0.88em;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .checkbox-grid label:hover { background: #DCE6F1; border-color: #2E74B5; }
+  .checkbox-grid input[type=checkbox] { accent-color: #1F4E79; width: 15px; height: 15px; }
+  .checkbox-grid input[type=checkbox]:checked + span { font-weight: 600; color: #1F4E79; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    padding: 8px 18px; border: none; border-radius: 6px;
+    cursor: pointer; font-size: 0.88em; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: #1F4E79; color: white; }
+  .btn-primary:hover { background: #2E74B5; }
+  .btn-secondary { background: #DCE6F1; color: #1F4E79; }
+  .btn-secondary:hover { background: #BDD7EE; }
+  .summary-cards { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+  .summary-card {
+    flex: 1; min-width: 200px;
+    background: linear-gradient(135deg, #1F4E79, #2E74B5);
+    color: white; border-radius: 10px; padding: 16px 20px;
+  }
+  .summary-card.m2 { background: linear-gradient(135deg, #c0541a, #F4A261); }
+  .summary-card .label { font-size: 0.8em; opacity: 0.85; margin-bottom: 4px; }
+  .summary-card .value { font-size: 1.5em; font-weight: 700; }
+  .summary-card .sub { font-size: 0.8em; opacity: 0.75; margin-top: 2px; }
+  #plot-monthly, #plot-annual { width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>EI_4 – Analiza performansi vetroelektrane</h1>
+  <p>Lokacija: Southern WY – flat lands &nbsp;|&nbsp; Turbina: GE 1.5sle (1.500 kW) &nbsp;|&nbsp; Student: Miloš Duncic, 55/2024</p>
+</header>
+
+<div class="container">
+
+  <!-- FILTERI -->
+  <div class="card">
+    <h2>Filteri</h2>
+    <div class="filters">
+      <div class="filter-group">
+        <h3>Modeli</h3>
+        <div class="checkbox-grid">
+          <label><input type="checkbox" id="chk_m1" checked onchange="update()"><span>M1 – pravougaoni raspored</span></label>
+          <label><input type="checkbox" id="chk_m2" checked onchange="update()"><span>M2 – trougaoni raspored</span></label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <h3>Meseci</h3>
+        <div class="checkbox-grid" id="month-checks"></div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="selectAll()">Svi meseci</button>
+          <button class="btn-secondary" onclick="clearAll()">Poništi sve</button>
+          <button class="btn-secondary" onclick="selectSeason('zima')">Zima</button>
+          <button class="btn-secondary" onclick="selectSeason('proljece')">Proleće</button>
+          <button class="btn-secondary" onclick="selectSeason('leto')">Leto</button>
+          <button class="btn-secondary" onclick="selectSeason('jesen')">Jesen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GODISNJA KARTICA -->
+  <div class="card">
+    <h2>Godišnja i periodična proizvodnja električne energije</h2>
+    <div class="summary-cards">
+      <div class="summary-card">
+        <div class="label">M1 – Godišnja proizvodnja</div>
+        <div class="value">467.669 MWh</div>
+        <div class="sub">Faktor kapaciteta: 48,1% &nbsp;|&nbsp; 74 turbine</div>
+      </div>
+      <div class="summary-card m2">
+        <div class="label">M2 – Godišnja proizvodnja</div>
+        <div class="value">472.842 MWh</div>
+        <div class="sub">Faktor kapaciteta: 48,0% &nbsp;|&nbsp; 75 turbina</div>
+      </div>
+    </div>
+    <div class="summary-cards" id="period-cards">
+      <div class="summary-card" id="card_m1_period">
+        <div class="label">M1 – Proizvodnja za izabrani period</div>
+        <div class="value" id="val_m1_period">–</div>
+        <div class="sub" id="sub_m1_period"></div>
+      </div>
+      <div class="summary-card m2" id="card_m2_period">
+        <div class="label">M2 – Proizvodnja za izabrani period</div>
+        <div class="value" id="val_m2_period">–</div>
+        <div class="sub" id="sub_m2_period"></div>
+      </div>
+    </div>
+    <div id="plot-annual"></div>
+  </div>
+
+  <!-- MESECNI DIJAGRAM -->
+  <div class="card">
+    <h2>Mesečna proizvodnja električne energije [MWh]</h2>
+    <div id="plot-monthly"></div>
+  </div>
+
+</div>
+
+<script>
+const MESECI = ['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'];
+const M1 = [54688, 43006, 42415, 37954, 31989, 30415, 23897, 27955, 32266, 41767, 49524, 51749];
+const M2 = [55440, 43520, 42861, 38339, 32311, 30688, 24075, 28175, 32816, 42268, 50218, 52377];
+const SEZONE = {
+  zima: [11, 0, 1],
+  proljece: [2, 3, 4],
+  leto: [5, 6, 7],
+  jesen: [8, 9, 10]
+};
+
+// Generisemo checkboxe za mesece
+const mc = document.getElementById('month-checks');
+MESECI.forEach((m, i) => {
+  const lbl = document.createElement('label');
+  lbl.innerHTML = `<input type="checkbox" id="m${i}" checked onchange="update()"><span>${m}</span>`;
+  mc.appendChild(lbl);
+});
+
+function getCheckedMonths() {
+  return MESECI.map((_, i) => document.getElementById(`m${i}`).checked);
+}
+
+function selectAll() {
+  MESECI.forEach((_, i) => document.getElementById(`m${i}`).checked = true);
+  update();
+}
+
+function clearAll() {
+  MESECI.forEach((_, i) => document.getElementById(`m${i}`).checked = false);
+  update();
+}
+
+function selectSeason(s) {
+  MESECI.forEach((_, i) => document.getElementById(`m${i}`).checked = false);
+  SEZONE[s].forEach(i => document.getElementById(`m${i}`).checked = true);
+  update();
+}
+
+function formatNum(n) {
+  return n.toLocaleString('sr-RS', {maximumFractionDigits: 0}) + ' MWh';
+}
+
+function update() {
+  const checked = getCheckedMonths();
+  const showM1  = document.getElementById('chk_m1').checked;
+  const showM2  = document.getElementById('chk_m2').checked;
+
+  const selMeseci = MESECI.filter((_, i) => checked[i]);
+  const selM1     = M1.filter((_, i) => checked[i]);
+  const selM2     = M2.filter((_, i) => checked[i]);
+
+  const sumM1 = selM1.reduce((a, b) => a + b, 0);
+  const sumM2 = selM2.reduce((a, b) => a + b, 0);
+
+  // Azuriramo kartice
+  document.getElementById('val_m1_period').innerText = showM1 ? formatNum(sumM1) : '–';
+  document.getElementById('val_m2_period').innerText = showM2 ? formatNum(sumM2) : '–';
+  document.getElementById('sub_m1_period').innerText = selMeseci.length > 0 ? selMeseci.join(', ') : '';
+  document.getElementById('sub_m2_period').innerText = selMeseci.length > 0 ? selMeseci.join(', ') : '';
+  document.getElementById('card_m1_period').style.opacity = showM1 ? '1' : '0.4';
+  document.getElementById('card_m2_period').style.opacity = showM2 ? '1' : '0.4';
+
+  // Mesecni dijagram
+  const traces_m = [];
+  if (showM1) {
+    traces_m.push({
+      x: selMeseci, y: selM1, type: 'bar',
+      name: 'M1 – pravougaoni',
+      marker: { color: '#1F4E79' },
+      hovertemplate: '<b>%{x}</b><br>M1: %{y:,.0f} MWh<extra></extra>'
+    });
+  }
+  if (showM2) {
+    traces_m.push({
+      x: selMeseci, y: selM2, type: 'bar',
+      name: 'M2 – trougaoni',
+      marker: { color: '#F4A261' },
+      hovertemplate: '<b>%{x}</b><br>M2: %{y:,.0f} MWh<extra></extra>'
+    });
+  }
+
+  Plotly.react('plot-monthly', traces_m, {
+    barmode: 'group',
+    xaxis: { title: 'Mesec', tickfont: { size: 11 } },
+    yaxis: { title: 'Proizvodnja [MWh]', tickfont: { size: 11 } },
+    legend: { orientation: 'h', y: -0.2 },
+    margin: { t: 20, b: 60, l: 70, r: 20 },
+    plot_bgcolor: '#fafafa',
+    paper_bgcolor: 'white',
+    font: { family: 'Segoe UI, Arial' }
+  }, { responsive: true });
+
+  // Godisnji dijagram (uporedni bar)
+  const traces_a = [];
+  const god_data = [
+    { name: 'M1 – godišnja', val: 467669, color: '#1F4E79', show: showM1 },
+    { name: 'M2 – godišnja', val: 472842, color: '#c0541a', show: showM2 },
+    { name: 'M1 – izabrani period', val: sumM1, color: '#2E74B5', show: showM1 },
+    { name: 'M2 – izabrani period', val: sumM2, color: '#F4A261', show: showM2 },
+  ];
+  god_data.forEach(d => {
+    if (d.show) {
+      traces_a.push({
+        x: [d.name], y: [d.val], type: 'bar',
+        marker: { color: d.color },
+        hovertemplate: `<b>${d.name}</b><br>%{y:,.0f} MWh<extra></extra>`,
+        showlegend: false,
+        text: [d.val.toLocaleString('sr-RS', {maximumFractionDigits:0}) + ' MWh'],
+        textposition: 'outside',
+        textfont: { size: 11, color: '#333' }
+      });
+    }
+  });
+
+  Plotly.react('plot-annual', traces_a, {
+    xaxis: { tickfont: { size: 11 } },
+    yaxis: { title: 'Proizvodnja [MWh]', tickfont: { size: 11 } },
+    margin: { t: 30, b: 40, l: 80, r: 20 },
+    plot_bgcolor: '#fafafa',
+    paper_bgcolor: 'white',
+    font: { family: 'Segoe UI, Arial' }
+  }, { responsive: true });
+}
+
+// Inicijalni prikaz
+update();
+</script>
+</body>
+</html>
